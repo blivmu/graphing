@@ -1078,7 +1078,122 @@ void Digraph<V, W>::getTwoVerticies(V& v1, V& v2)
 
 
 
+//////////////////////////// DepthFirstTraversal //////////////////////////////
+//
+// function name      : DepthFirstTraversal
+//
+// purpose            : traverses the graph in depth-first, but RECURSIVELY!
+//
+// input parameters   : one vertex (of type V), will be used in recursion
+//
+// output parameters  : none
+//
+// return value       : none
+//
 ///////////////////////////////////////////////////////////////////////////////
+
+
+
+template< typename V, typename W >
+void Digraph<V, W>::DepthFirstTraversal(V& v)
+{
+
+	// initialize a STATIC int var. "depth" to keep track of the depth of the current
+	// vertex in the graph (if function ends with depth == 0, then it runs cleanup stuff
+	static int depth = 0;
+
+	// start by initializing an int var. to hold the current vertex's index in the
+		// graph's vertex array, and check if it's valid (-666 = invalid)
+	int currIndex = isVertex(v);
+	if (currIndex == -666)
+	{
+		cout << "\nVertex is not in the graph!!\n\n";
+		if (depth > 0) {
+			depth--;
+		}
+		return;
+	}
+
+	// initialize a STATIC vector-array for "is vertex visited?"
+		// (subsequent recursive iterations will not recreate the vector)
+		// (because it is static, every call can mutate the same version of it)
+		// (at the end of the first call, once all recursions are completed, clear it)
+	static std::vector<bool> visited;
+
+	// check if this is the first iteration of the function (vector "visited" is empty),
+		// and if so, initialize all the values in "visited" to false
+	if (visited.empty() == true)
+	{
+		for (int i = 0; i < num_of_verticies; i++)
+		{
+			visited.push_back(false);
+		}
+		// (and print the header text)
+		cout << "RECURSIVE Depth First Traversal of graph:";
+	}
+
+	// also init. another one for output formatting (e.g. "1)"  "2)"  "3)" etc.)
+	static int counter = 1;	
+
+
+	// if the current vertex has NOT been visited as of this iteration:
+	if ((currIndex != -666) && (visited[currIndex] == false))
+	{
+
+		// formatting shenanigans [
+		int numSpaces = 5;
+		int tempNum = counter;
+		while (tempNum > 0)
+		{
+			numSpaces--;
+			tempNum /= 10;
+		}
+		cout << "\n     " << counter << ")";
+		for (int i = 0; i < numSpaces; i++)
+		{
+			cout << " ";
+		}
+		// ]
+
+		// now print out the current (unvisited) vertex (for trace)
+		cout << graph_array[currIndex].name;
+		counter++;
+
+		// set current vertex to "visited"
+		visited[currIndex] = true;
+
+		// RECURSIVELY LOOP for every edge from the current vertex:
+		for (edge_representation<V, W> nextVertex : graph_array[currIndex].edgeList)
+		{
+			depth++;	// increment "depth" tracker var. (we're going deeper!)
+			DepthFirstTraversal(nextVertex.name);	// recurse USING next vertex
+			// (it's depth-first, so it'll return back here and go to its sibling!!)
+		}
+
+	}
+
+	// once recursion finishes and comes back up to this vertex (no more unvisited 
+		// vertices deeper past this point):
+
+	// check if "depth" == 0 (if true, then recursion has ended for the FIRST starting
+		// vertex, so now clean up variables and objects for future reuse of this function)
+	if (depth == 0)
+	{
+		cout << "\n\n";
+
+		counter = 1;	// reset "counter" 
+						// ("depth" doesn't need to be reset if back at 0)
+		visited.clear();	// clear the "visited" vector for future reuse
+	}
+	else
+	{
+		depth--;	// otherwise, decrement "depth" (returns by a level as recursion ends)
+	}
+
+	return;		// return up a level-of-call
+}
+
+
 
 
 #endif
