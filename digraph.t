@@ -28,6 +28,8 @@ using std::string;
 #include<stack>
 #include<conio.h>							//for getche()
 
+#include<limits>	// for prim's algorithm, used to get max value of typename "W"
+
 
 
 
@@ -123,7 +125,11 @@ void Digraph<V, W>::set_size(ifstream& inFile)
 	string line;
 	while (std::getline(inFile, line)) 
 	{
+		// if line isn't empty (a valid vertex line contains '#'):
+		if (line.find('#') != string::npos)
+		{
 			num_of_verticies++;		// increase "num_of_verticies" by 1 per line
+		}
 	}
 
 	// reset file stream for getDigraph() later by moving its pointer back
@@ -190,11 +196,18 @@ void Digraph<V, W>::getDigraph(ifstream& inFile)
 		// initialize current line by clearing previous "edgeList" vector and taking 
 			// the first word (string, _ for spaces) and storing it as "name" of "v"
 		edgeList.clear();
-		inFile >> v.name;
+
+		// skips to the next valid string of text (which will be the next vertex name)
+			// and sets the "name" of "v" to it (skips all empty space/lines before it)
+		if (!(inFile >> v.name))
+		{
+			break;
+		}
 		inFile >> ws;
-		
-		// while the next entry in "inFile" is not '#' (line is not ended yet), loop:
-		while (inFile.peek() != '#') 
+
+		// while the next entry in "inFile" is not '#' (line is not ended yet), AND
+			// the END of the .txt file has not yet been reached ( .good() ), loop:
+		while (inFile.good() && (inFile.peek() != '#')) 
 		{
 			// take in the edge's name and weight, and push it into the "edgeList" list
 				// also skip the subsequent empty space (ws)
@@ -838,7 +851,7 @@ void Digraph<V, W>::breadth(V& start_vertex)
 	int startingIndex = isVertex(start_vertex);
 	if (startingIndex == -666)
 	{
-		cout << "\nVector is not in the graph!!!\n\n";
+		cout << "\nVertex is not in the graph!!!\n\n";
 		return;
 	}
 
@@ -943,7 +956,7 @@ void Digraph<V, W>::depth(V& start_vertex)
 	int startingIndex = isVertex(start_vertex);
 	if (startingIndex == -666)
 	{
-		cout << "\nVector is not in the graph!!\n\n";
+		cout << "\nVertex is not in the graph!!\n\n";
 		return;
 	}
 
@@ -1078,6 +1091,8 @@ void Digraph<V, W>::getTwoVerticies(V& v1, V& v2)
 
 
 
+
+
 //////////////////////////// DepthFirstTraversal //////////////////////////////
 //
 // function name      : DepthFirstTraversal
@@ -1193,6 +1208,177 @@ void Digraph<V, W>::DepthFirstTraversal(V& v)
 	return;		// return up a level-of-call
 }
 
+
+
+///////////////////////////////// Prim's MST //////////////////////////////////
+//
+// function name      : mst
+//
+// purpose            : finds the MST of the graph using Prim's Algo.
+//						(watch out for the DIRECTIONS of edges)
+//
+// input parameters   : one vertex (of type V)
+//
+// output parameters  : none
+//
+// return value       : none
+//
+///////////////////////////////////////////////////////////////////////////////
+
+
+
+template< typename V, typename W >
+void Digraph<V, W>::mst(V& v)
+{
+
+	// start by initializing an int var. to hold the current vertex's index in the
+		// graph's vertex array, and check if it's valid (-666 = invalid)
+	int currIndex = isVertex(v);
+	if (currIndex == -666)
+	{
+		cout << "\nVertex is not in the graph!!\n\n";
+		return;
+	}
+	
+	// other initializions:
+
+	// "W" type var. to hold the MST's combined total weight 
+		// ("{}" assigns it the default value of the "W" type, e.g. 0 if W = int)
+	W totalWeight{};
+
+	// vector-array for "has this vertex already been visited yet?"
+		// (initialize every bool to "false" first)
+	std::vector<bool> visited;
+	for (int i = 0; i < num_of_verticies; i++)
+	{
+		visited.push_back(false);
+	}
+
+	// initialize a temporary vector-array of VERTICES for selecting the next edge & vertex 
+		// from the current MST's visited vertices (the vertices in the current MST)
+	std::vector< vertex<V, W> > currMST;
+
+	// add starting vertex to the "visited?" & current MST vectors
+	visited[currIndex] = true;
+	currMST.push_back(graph_array[currIndex]);
+
+	cout << "\nMST:\n\n";
+
+	// finally, begin looping for finding the MST:
+
+	// outermost loop: loop for the # of vertices in graph, ignoring the starting vertex
+		// (each iteration of this loop adds a new vertex to the current MST)
+	for (int i = 1; i < num_of_verticies; i++)
+	{
+		
+		// initialize a var. of type "V" (the vertex name) for the starting vertex in the
+			// edge of the next vertex to be found in the MST
+		V currBeginVertex;
+		
+		// initialize two vars. for the current lowest-weight edge from visited vertices
+			// ("currLowestWeight" is initialized to the max value of "W" type using 
+			// C++'s <limits> header, e.g. for W = int, currLowestWeight = 2147483647)
+		W currLowestWeight = std::numeric_limits<W>::max();
+		int indexOfcurrLW = 0;
+		
+		// first-degree nested loop: loop thru each already-visited vertex in current MST
+		for (vertex<V, W> MSTVertex : currMST)
+		{
+			
+			// second-degree nested loop: loop through each edge in the current
+				// already-visited vertex's list of edges
+			for (edge_representation<V, W> edge : MSTVertex.edgeList)
+			{
+				
+				// if vertex on other side of current edge has NOT been visited yet:
+				if (visited[isVertex(edge.name)] == false)
+				{
+					// and the current edge's weight is the next lowest weight 
+						// currently in the MST:
+					if (edge.weight < currLowestWeight)
+					{
+
+						// then set the new, historic currLowestWeight to be this
+							// current edge's weight
+						currLowestWeight = edge.weight;
+
+						// and also get the index of the vertex on the end of this edge
+						indexOfcurrLW = isVertex(edge.name);
+
+						// and set "currBeginVertex" to the current visited vertex's name
+						currBeginVertex = MSTVertex.name;
+
+					}
+
+				}
+
+			}	// end of second-degree nested loop (edges from current visited-vertex)
+
+		}	// end of first-degree nested loop (visited vertices in the current MST)
+
+
+		// By definition of MSTs, a graph with any disconnected vertices (such that not
+			// all vertices can be connected together) cannot have an MST found for it. 
+		// Thus, at the end of this loop to find the next vertex in the MST, if the
+			// "currLowestWeight" is still the max value of type "W" as it was
+			// initialized to (treat this as infinity), then no next vertex could be
+			// found for the MST despite the loop (until the # of vertices in the
+			// graph) has not ended yet, meaning a vertex cannot be reached. (Error if so.)
+		if (currLowestWeight == std::numeric_limits<W>::max())
+		{
+			cout << "Error! An MST cannot be found from either this graph or "
+				<< "this starting vertex.\n\n\n";
+			return;
+		}
+
+		// else, if above edge-case is succeeded through, continue as expected:
+
+		// set the next vertex to visited and add it to the curr. MST's array of vertices
+		visited[indexOfcurrLW] = true;
+		currMST.push_back(graph_array[indexOfcurrLW]);
+
+		// add this new edge in the MST to the total weight counter
+		if (currLowestWeight < std::numeric_limits<W>::max())
+		{
+			totalWeight += currLowestWeight;
+		}
+
+		// output the new edge in the MST, with its starting & ending vertices + weight
+		cout << "(" << currBeginVertex << ", " << graph_array[indexOfcurrLW].name << ")\n"
+			<< "Weight:  " << currLowestWeight << "\n";
+
+
+	}	// end of outermost loop (loop for the # of vertices in the graph)
+
+
+	cout << "Total weight of the MST:   " << totalWeight << "\n\n";
+
+}
+
+
+
+/////////////////////////// Ford's Shortest Path //////////////////////////////
+//
+// function name      : FordShortestPaths
+//
+// purpose            : finds the shortest path from one vertex to all others
+//						using Bellman-Ford's algorithm
+//
+// input parameters   : one vertex (of type V)
+//
+// output parameters  : none
+//
+// return value       : none
+//
+///////////////////////////////////////////////////////////////////////////////
+
+
+
+template< typename V, typename W >
+void Digraph<V, W>::FordShortestPaths(V& v)
+{
+
+}
 
 
 
